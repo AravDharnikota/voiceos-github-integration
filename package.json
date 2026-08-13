@@ -1,0 +1,13 @@
+{
+  "name": "voiceos-github",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Manage GitHub by voice — review queue, PR checks, notifications, issues, and merges from the Mac notch.",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.28.0",
+    "zod": "^3.24.0",
+    "@composio/core": "^0.16.0",
+    "tsx": "^4.20.2"
+  }
+}

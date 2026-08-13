@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "id": "com.arav.github",
+  "version": "1.0.0",
+  "name": "GitHub",
+  "summary": "Manage GitHub using your voice. Review queue, PR checks, issues, and merges in the notch.",
+  "description": "Ask what needs your review, check whether a pull request's checks are passing, catch up on notifications, file issues, and merge pull requests, all by voice, with every consequential action confirmed on a card before it runs. Completes the coding-agent loop: dispatch a task to Claude Code or Codex, then watch and merge the resulting PR without touching the keyboard.",
+  "categories": [
+    "Developer Tools",
+    "Productivity"
+  ],
+  "publisher": {
+    "id": "pub_arav",
+    "name": "Arav Dharnikota"
+  },
+  "runtime": {
+    "kind": "local-mcp",
+    "command": "/bin/zsh",
+    "args": [
+      "run.sh"
+    ]
+  },
+  "auth": {
+    "kind": "apiKey",
+    "fields": [
+      {
+        "key": "COMPOSIO_API_KEY",
+        "label": "Composio API key",
+        "secret": true
+      }
+    ]
+  },
+  "tools": [
+    {
+      "name": "my_pull_requests",
+      "title": "Overview of all pull requests",
+      "description": "List open pull requests that are waiting on the user, i.e. ones requesting their review and ones they authored. Include CI and review status for each. Use when the user asks what needs their review, how their PRs are doing, or whether anything is waiting on them.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "pull_request_status",
+      "title": "Status of a specific pull request",
+      "description": "Return all information on the specific pull request that the user mentions, including each check pass/fail, who approved, and whether it can be merged. Use when the user asks if checks are passing, if a PR is approved, or if it's ready to merge.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "Repository name as the user said it, e.g. 'voiceos-web'. Owner prefix not required."
+          },
+          "pull_number": {
+            "type": "number",
+            "description": "PR number if the user said one or it's known from conversation; omit otherwise."
+          }
+        },
+        "required": [
+          "repo"
+        ]
+      }
+    },
+    {
+      "name": "list_notifications",
+      "title": "List user's unread GitHub notifications",
+      "description": "List all unread notifications on GitHub. Use when the user asks if there are any updates or anything new on GitHub.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "create_issue",
+      "title": "File a GitHub ticket",
+      "description": "Write a ticket in the GitHub repo that the user requests. Take the raw thoughts of the user and polish them to write the content of the body of the issue and generate a title that accurately describes the issue. Use when the user asks to file, log, or write down an issue or bug.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "Repository name as the user said it, e.g. 'voiceos-web'. Owner prefix not required."
+          },
+          "body": {
+            "type": "string",
+            "description": "A well-written issue body composed from the user's spoken description. The model should polish the user's raw thoughts into a clear and concise issue body that accurately describes the problem or request."
+          },
+          "title": {
+            "type": "string",
+            "description": "The model should sum up the issue body into a well-written issue title that accurately and briefly describes the issue."
+          }
+        },
+        "required": [
+          "repo",
+          "title"
+        ]
+      },
+      "confirmation": {
+        "schemaVersion": 1,
+        "root": {
+          "type": "card",
+          "title": "Create GitHub issue",
+          "children": [
+            { "type": "textField", "bind": "{{repo}}", "label": "Repo", "required": true },
+            { "type": "textField", "bind": "{{title}}", "label": "Issue title", "required": true },
+            { "type": "textField", "bind": "{{body}}", "label": "Issue body", "required": false, "multiline": true }
+          ],
+          "footer": [
+            { "type": "actions", "items": [
+              { "label": "Cancel", "role": "cancel" },
+              { "label": "File issue", "role": "confirm", "color": "accent" }
+            ]}
+          ]
+        }
+      }
+    },
+    {
+      "name": "merge_pull_request",
+      "title": "Merge pull request",
+      "description": "Merge a specific pull request number mentioned by the user to a specific repo mentioned by the user. Use when the user asks to merge a pull request (including follow-ups like 'merge it' about a PR just discussed).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "Repository name as the user said it, e.g. 'voiceos-web'. Owner prefix not required."
+          },
+          "pull_number": {
+            "type": "number",
+            "description": "PR number if the user said one or it's known from conversation."
+          },
+          "merge_method": {
+            "type": "string",
+            "enum": [
+              "squash",
+              "merge",
+              "rebase"
+            ],
+            "description": "How to merge. Default \"squash\". Only set it if the user says which one they want."
+          }
+        },
+        "required": [
+          "repo",
+          "pull_number"
+        ]
+      },
+      "confirmation": {
+        "schemaVersion": 1,
+        "root": {
+          "type": "card",
+          "title": "Merge pull request",
+          "children": [
+            { "type": "textField", "bind": "{{repo}}", "label": "Repo", "required": true },
+            { "type": "textField", "bind": "{{pull_number}}", "label": "PR Number", "required": true },
+            { "type": "select", "bind": "{{merge_method}}", "label": "Merge Method", "options": [
+              { "label": "Squash", "value": "squash" },
+              { "label": "Merge", "value": "merge" },
+              { "label": "Rebase", "value": "rebase" }
+            ]}
+          ],
+          "footer": [
+            { "type": "actions", "items": [
+              { "label": "Cancel", "role": "cancel" },
+              { "label": "Merge", "role": "confirm", "color": "accent" }
+            ]}
+            ]
+          }
+      }
+    }
+  ],
+  "icon": "icon.png"
+}
